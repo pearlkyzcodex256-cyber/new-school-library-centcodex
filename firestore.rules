@@ -1,0 +1,47 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function userPath() {
+      return /databases/$(database)/documents/users/$(request.auth.uid);
+    }
+
+    function hasLibraryRole() {
+      return signedIn()
+        && exists(userPath())
+        && get(userPath()).data.role in ['developer', 'librarian'];
+    }
+
+    function isDeveloper() {
+      return hasLibraryRole() && get(userPath()).data.role == 'developer';
+    }
+
+    match /users/{userId} {
+      allow get: if signedIn() && (request.auth.uid == userId || isDeveloper());
+      allow list: if isDeveloper();
+      allow write: if false;
+    }
+
+    match /settings/{documentId} {
+      allow read: if hasLibraryRole();
+      allow write: if isDeveloper();
+    }
+
+    match /students/{documentId} {
+      allow read: if hasLibraryRole();
+      allow write: if isDeveloper();
+    }
+
+    match /teachers/{documentId} {
+      allow read: if hasLibraryRole();
+      allow write: if isDeveloper();
+    }
+
+    match /loans/{documentId} {
+      allow read, write: if hasLibraryRole();
+    }
+  }
+}

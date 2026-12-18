@@ -1,6 +1,11 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>School Library System</title>
 <meta name="claude:search" content="School library management system. Librarians sign in, scan a student ID or pick a teacher, issue books for a set number of days and see overdue alerts to collect books. A developer dashboard registers students and teachers, promotes classes each January and changes settings. Green library-desk look."><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:wght@600;700&family=Public+Sans:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<!-- FIREBASE_CONFIG -->
+<script>firebase.initializeApp(window.__LIBRARY_FIREBASE_CONFIG__);</script>
 <style>
 :root{--bg:#eef2f0;--card:#fff;--ink:#18241f;--mut:#5b6b64;--pri:#1f5c4a;--pi:#fff;--acc:#b4691f;--bad:#b3261e;--line:#d5dcd8;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1714;--card:#17211d;--ink:#e6eee9;--mut:#94a59d;--pri:#4fb08f;--pi:#08140f;--acc:#e0a35a;--bad:#f08a80;--line:#2a3832;color-scheme:dark}}
@@ -40,16 +45,15 @@ footer{margin-top:24px;color:var(--mut);font-size:.85rem;text-align:center}label
 }
 </style></head><body><div id="app"></div><script>
 const $=i=>document.getElementById(i),e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const DEF={school:'Your School Name',address:'',location:'',phone:'',email:'',badge:'',dS:3,dT:3,max:3,strict:false,classes:['S1','S2','S3','S4','S5','S6'],promo:0,devs:[{name:'Developer name',role:'Lead developer',photo:''}],dh:'',lh:''};
+const DEF={school:'Your School Name',address:'',location:'',phone:'',email:'',badge:'',dS:3,dT:3,max:3,strict:false,classes:['S1','S2','S3','S4','S5','S6'],promo:0,devs:[{name:'Developer name',role:'Lead developer',photo:''}]};
 const KINDS=['Textbook','Storybook','Novel','Reference','Other'],nr=()=>({t:'',k:'Textbook'});
-let S={cfg:{...DEF},st:[],te:[],ln:[],role:null,tab:'',view:'main',pt:'s',sel:null,rows:[nr()],allow:false,msg:'',ok:'',lg:'L',cf:'',ready:0,scanning:false,scanMsg:'',histCls:'',stuCls:''},DB=null,T=0,CAM=null,SCAN_TM=0;
-const put=(c,id,o)=>{DB&&DB.collection(c).doc(id).set(o).catch(()=>{S.msg='Could not save to storage.';render()})},del=(c,id)=>DB&&DB.collection(c).doc(id).delete().catch(()=>{}),save=()=>put('settings','main',S.cfg);
-const H=async p=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('lib|'+p)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+let S={cfg:{...DEF},st:[],te:[],ln:[],role:null,tab:'',view:'main',pt:'s',sel:null,rows:[nr()],allow:false,msg:'',ok:'',cf:'',ready:0,scanning:false,scanMsg:'',histCls:'',stuCls:''},DB=null,AUTH=null,T=0,CAM=null,SCAN_TM=0,UNSUB=[];
+const put=(c,id,o)=>{DB&&DB.collection(c).doc(id).set(o).catch(()=>{S.msg='Could not save to storage.';render()})},del=(c,id)=>DB&&DB.collection(c).doc(id).delete().catch(()=>{S.msg='Could not delete the record from storage.';render()}),save=()=>put('settings','main',S.cfg);
 const open=(t,i)=>S.ln.filter(l=>l.pt==t&&l.pid==i&&l.books.some(b=>!b.r)),held=(t,i)=>open(t,i).reduce((n,l)=>n+l.books.filter(b=>!b.r).length,0),late=l=>l.due<Date.now()&&l.books.some(b=>!b.r);
 const D=t=>new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}),byN=(a,b)=>a.name.localeCompare(b.name);
 const img=(f,n)=>new Promise(r=>{const i=new Image,u=URL.createObjectURL(f);i.onload=()=>{const c=document.createElement('canvas');c.width=c.height=n;const s=Math.min(i.width,i.height);c.getContext('2d').drawImage(i,(i.width-s)/2,(i.height-s)/2,s,s,0,0,n,n);URL.revokeObjectURL(u);r(c.toDataURL('image/jpeg',.75))};i.src=u});
 const rr=()=>{if(!S.scanning&&!/INPUT|SELECT/.test(document.activeElement.tagName))render()};
-function arm(){clearTimeout(T);if(S.role=='L')T=setTimeout(()=>{stopScan();S.role=null;S.sel=null;S.msg='Signed out after 5 minutes of inactivity.';render()},3e5)}
+function arm(){clearTimeout(T);if(S.role=='L')T=setTimeout(async()=>{stopScan();S.sel=null;S.msg='Signed out after 5 minutes of inactivity.';await AUTH.signOut();render()},3e5)}
 ['click','keydown','mousemove','touchstart'].forEach(v=>document.addEventListener(v,arm,{passive:true}));
 const av=(x,c)=>x?`<img class="bd" src="${e(x)}" alt="">`:`<div class="bd">${e((c||'?').slice(0,1))}</div>`;
 const creds=c=>{
@@ -60,8 +64,7 @@ const hdr=()=>{const c=S.cfg,cr=creds(c);return `<header><div class="id">${av(c.
 const msgs=()=>(S.msg?`<p class="bad">${e(S.msg)}</p>`:'')+(S.ok?`<p class="ok">${e(S.ok)}</p>`:'');
 const tabs=L=>`<div class="tabs">${L.map(([k,n])=>`<button data-a="tab" data-i="${k}" class="${S.tab==k?'on':''}">${n}</button>`).join('')}</div>`;
 function about(){const c=S.cfg,cr=creds(c);return `<div class="card dev">${av(c.badge,c.school)}<h2>${e(c.school)}</h2>${cr?`<p class="mut">${cr}</p>`:''}<p class="mut">Library management system</p></div><h2>Developed by</h2><div class="grid">${c.devs.map(d=>`<div class="card dev">${av(d.photo,d.name)}<b>${e(d.name)}</b><p class="mut">${e(d.role)}</p></div>`).join('')}</div>`}
-const setup=()=>`<div class="card"><h2>Welcome</h2><p>Create the developer password. Only the developer can register students and change settings.</p><label>Password (6+ characters)</label><div class="row"><input id="pw" type="password"></div><label>Repeat password</label><div class="row"><input id="pw2" type="password"></div>${msgs()}<button class="btn" data-a="setup">Create and continue</button></div>`;
-const login=()=>`<div class="card"><div class="seg"><button data-a="lg" data-i="L" class="${S.lg=='L'?'on':''}">Librarian</button><button data-a="lg" data-i="D" class="${S.lg=='D'?'on':''}">Developer</button></div><div class="row"><input id="pw" type="password" placeholder="Password" autocomplete="current-password"></div>${msgs()}<button class="btn" data-a="login">Sign in</button></div>`;
+const login=()=>`<div class="card"><h2>Sign in</h2><p class="mut">Use an account created by the developer.</p><label>Email</label><div class="row"><input id="email" type="email" autocomplete="username"></div><label>Password</label><div class="row"><input id="pw" type="password" autocomplete="current-password"></div>${msgs()}<button class="btn" data-a="login">Sign in</button></div>`;
 function overview(){const c=S.cfg,ov=S.ln.filter(late),outLoans=S.ln.filter(l=>l.books.some(b=>!b.r)).sort((a,b)=>a.due-b.due),outBooks=outLoans.reduce((n,l)=>n+l.books.filter(b=>!b.r).length,0),actSt=S.st.filter(x=>x.status=='active').length;
 return `<div class="card"><div class="sp"><div><h2>Library Overview Report</h2><p class="mut">Printed on ${D(Date.now())}</p></div><div class="row no-print"><button class="btn" onclick="window.print()">Print / Save PDF</button><button class="btn o" data-a="back">Close</button></div></div>
 <div class="stats">
@@ -119,7 +122,7 @@ if(S.tab=='set')return h+`<div class="card"><h3>School Credentials &amp; Identit
 <label>Maximum books per visit</label><div class="row"><input id="f_max" type="number" min="1" value="${c.max}"></div>
 <label>When a borrower still holds books</label><div class="row"><select id="f_mode"><option value="0"${c.strict?'':' selected'}>Librarian decides</option><option value="1"${c.strict?' selected':''}>System blocks</option></select></div>
 <label>Classes in order (comma separated)</label><div class="row"><input id="f_cls" value="${e(c.classes.join(', '))}"></div>
-<label>Set or reset librarian password</label><div class="row"><input id="f_lp" type="password" placeholder="${c.lh?'Leave empty to keep current':'Required before the librarian can sign in'}"></div>
+<p class="mut">Manage staff accounts and passwords in Firebase Authentication. Assign each account a role in Firestore; only the developer can change library settings.</p>
 <h3>Developers</h3>${c.devs.map((d,j)=>`<div class="row">${av(d.photo,d.name)}<input id="dn${j}" placeholder="Name" value="${e(d.name)}"><input id="dr${j}" placeholder="Role" value="${e(d.role)}"><input type="file" accept="image/*" data-f="dev" data-i="${j}"></div>`).join('')}<button class="btn s" data-a="adddev">Add developer</button>${msgs()}<div class="row"><button class="btn" data-a="sv">Save settings</button><button class="btn g" data-a="seed">Load sample data</button></div></div>`;
 const allCls=[...new Set([...c.classes,...S.st.map(s=>s.cls).filter(Boolean)])];
 const stFiltered=S.stuCls?S.st.filter(s=>S.stuCls=='__comp__'?s.status=='completed':s.status!='completed'&&s.cls==S.stuCls):S.st.slice();
@@ -127,7 +130,7 @@ const stGroups=(S.stuCls?[[S.stuCls=='__comp__'?'Completed':'Class '+S.stuCls,st
 const renderStuRows=list=>list.map(s=>`<tr><td>${e(s.id)}</td><td>${e(s.name)}</td><td>${s.status=='completed'?'Completed':`<select data-c="cls" data-i="${e(s.id)}">${c.classes.map(k=>`<option${k==s.cls?' selected':''}>${e(k)}</option>`).join('')}</select>`}</td><td>${cf('s:'+s.id,'Delete')}</td></tr>`).join('');
 return h+`<div class="card"><h3>Register student</h3><div class="row"><input id="sid" placeholder="ID number"><input id="sn" placeholder="Full name"><select id="sc">${c.classes.map(k=>`<option>${e(k)}</option>`).join('')}</select><button class="btn" data-a="reg">Register</button></div>${msgs()}</div><div class="card"><div class="sp"><h3>Registered Students by Class (${S.st.length})</h3><select id="scls" style="max-width:240px"><option value="">All classes (grouped)</option>${allCls.map(k=>`<option value="${e(k)}"${S.stuCls==k?' selected':''}>Class ${e(k)}</option>`).join('')}<option value="__comp__"${S.stuCls=='__comp__'?' selected':''}>Completed</option></select></div>`+(stGroups.length?stGroups.map(([grp,list])=>`<div style="margin-top:12px"><b>${e(grp)}</b> <span class="mut sm">(${list.length})</span><div class="w"><table><tr><th>ID</th><th>Name</th><th>Class</th><th></th></tr>${renderStuRows(list)}</table></div></div>`).join(''):'<p class="mut" style="margin-top:8px">No students registered yet.</p>')+`</div>`}
 function render(){const a=$('app');if(!S.ready){a.innerHTML='<p>Loading…</p>';return}let h=hdr();
-h+=S.view=='about'?about():S.view=='print'?overview():!S.cfg.dh?setup()+'':!S.role?login():S.role=='L'?lib():dev();
+h=!S.role?login():S.view=='about'?about():S.view=='print'?overview():S.role=='L'?lib():dev();
 a.innerHTML=h+`<footer>${DB?'':'Storage unavailable: changes are lost when the page closes.'}</footer>`;
 if(S.scanning)attachCam();
 const s=$('scan');if(s&&!S.sel&&!S.scanning)s.focus()}
@@ -183,12 +186,10 @@ switch(a){
 case 'about':stopScan();S.view='about';break;
 case 'print':stopScan();S.view='print';break;
 case 'back':stopScan();S.view='main';break;
-case 'lg':S.lg=i;S.msg='';break;
 case 'startscan':await startScan();return;
 case 'stopscan':stopScan();break;
-case 'setup':{const p=$('pw').value;if(p.length<6){S.msg='Use at least 6 characters.';break}if(p!=$('pw2').value){S.msg='Passwords do not match.';break}c.dh=await H(p);save();S.role='D';S.tab='stu';S.msg='';break}
-case 'login':{const h=await H($('pw').value);if(S.lg=='D'?h==c.dh:c.lh&&h==c.lh){S.role=S.lg;S.tab=S.lg=='D'?'stu':'issue';S.msg='';arm()}else S.msg=S.lg=='L'&&!c.lh?'The librarian account is not created yet. Ask the developer.':'Wrong password.';break}
-case 'out':stopScan();S.role=null;S.sel=null;S.view='main';S.msg='';S.ok='';break;
+case 'login':{try{await AUTH.signInWithEmailAndPassword($('email').value.trim(),$('pw').value);S.msg=''}catch{S.msg='Sign-in failed. Check your email and password, or ask the developer to create your account.'}break}
+case 'out':stopScan();await AUTH.signOut();S.sel=null;S.view='main';S.msg='';S.ok='';break;
 case 'tab':stopScan();S.tab=i;S.msg='';S.cf='';break;
 case 'pt':stopScan();S.pt=i;S.sel=null;S.rows=[nr()];S.allow=false;S.msg='';S.ok='';break;
 case 'find':{S.msg='';S.ok='';S.allow=false;S.rows=[nr()];if(S.pt=='s'){const v=(typeof i=='string'&&i?i:($('scan')?$('scan').value:'')).trim(),s=S.st.find(x=>x.id==v);S.sel=null;if(!s)S.msg=v?'No student with ID '+v+'. Ask the developer to register them.':'Enter or scan an ID.';else if(s.status=='completed')S.msg='This student has completed school.';else{stopScan();S.sel=s}}else{S.sel=S.te.find(x=>x.id==$('tsel').value)||null;if(!S.sel)S.msg='Choose a teacher.'}break}
@@ -213,10 +214,7 @@ case 'sv':{syncD();const nextCfg={...c,
   strict:$('f_mode').value=='1',
   classes:$('f_cls').value.split(',').map(x=>x.trim()).filter(Boolean)
 };
-const lp=$('f_lp').value;
-if(lp){if(lp.length<4){S.msg='Librarian password needs 4+ characters.';break}nextCfg.lh=await H(lp)}
 S.cfg=nextCfg;
-try{localStorage.setItem('lib_sys_cfg_backup',JSON.stringify(nextCfg))}catch{}
 save();
 S.ok='Settings saved.';S.msg='';break}
 case 'seed':{const N=['Amina Nakato','Brian Okello','Chloe Namusoke','David Mugisha','Esther Akello','Felix Ssemanda','Grace Atim','Henry Kato','Irene Nabirye','Joel Wasswa','Kevin Opio','Lydia Nansubuga'];N.forEach((n,j)=>{const s={id:String(1001+j),name:n,cls:c.classes[j%c.classes.length],status:'active'};if(!S.st.some(x=>x.id==s.id)){S.st.push(s);put('students',s.id,s)}});['Mr. Ssali','Ms. Achan','Mr. Byaruhanga'].forEach((n,j)=>{const t={id:'tdemo'+j,name:n};if(!S.te.some(x=>x.id==t.id)){S.te.push(t);put('teachers',t.id,t)}});S.ok='Sample students (IDs 1001–1012) and teachers loaded.';break}
@@ -270,80 +268,71 @@ document.addEventListener('keydown', e => {
   if (e.key !== 'Enter') return;
   const id = e.target.id;
   if (id === 'scan') act('find');
-  else if (id === 'pw' || id === 'pw2') act(S.cfg.dh ? 'login' : 'setup');
+  else if (id === 'pw' || id === 'email') act('login');
   else if (id === 'tn') act('addt');
   else if (id === 'sid' || id === 'sn') act('reg');
 });
 
 (function initStorage() {
-  if (window.firebase && firebase.apps && firebase.apps.length) {
-    DB = firebase.firestore();
-    const bind = (col, cb) => {
-      DB.collection(col).onSnapshot(snap => {
-        cb(snap);
-        S.ready = 1;
-        rr();
-      }, () => {
-        S.msg = 'Storage sync error.';
-        S.ready = 1;
-        render();
-      });
-    };
-    bind('settings', snap => {
-      const doc = snap.docs.find(d => d.id === 'main');
-      if (doc) {
-        const d = doc.data() || {};
-        S.cfg = { ...DEF, ...S.cfg, ...d };
-      }
-    });
-    bind('students', snap => { S.st = snap.docs.map(d => d.data()); });
-    bind('teachers', snap => { S.te = snap.docs.map(d => d.data()); });
-    bind('loans', snap => { S.ln = snap.docs.map(d => d.data()); });
-  } else {
-    const PREFIX = 'lib_sys_';
-    const readCol = c => {
-      try { return JSON.parse(localStorage.getItem(PREFIX + c) || '{}'); }
-      catch { return {}; }
-    };
-    const writeCol = (c, data) => {
-      localStorage.setItem(PREFIX + c, JSON.stringify(data));
-    };
+  AUTH = firebase.auth();
+  DB = firebase.firestore();
 
-    try {
-      localStorage.setItem(PREFIX + '_test', '1');
-      localStorage.removeItem(PREFIX + '_test');
+  const clearListeners = () => {
+    UNSUB.forEach(unsubscribe => unsubscribe());
+    UNSUB = [];
+  };
+  const bind = (collection, callback) => {
+    UNSUB.push(DB.collection(collection).onSnapshot(snapshot => {
+      callback(snapshot);
+      S.ready = 1;
+      rr();
+    }, () => {
+      S.msg = 'Storage sync error. Check the Firebase configuration and security rules.';
+      S.ready = 1;
+      render();
+    }));
+  };
 
-      DB = {
-        collection: c => ({
-          doc: id => ({
-            set: async o => {
-              const all = readCol(c);
-              all[id] = o;
-              writeCol(c, all);
-            },
-            delete: async () => {
-              const all = readCol(c);
-              delete all[id];
-              writeCol(c, all);
-            }
-          })
-        })
-      };
-
-      let savedCfg = readCol('settings').main;
-      if (!savedCfg) {
-        try { savedCfg = JSON.parse(localStorage.getItem('lib_sys_cfg_backup') || 'null'); } catch {}
-      }
-      if (savedCfg) S.cfg = { ...DEF, ...savedCfg, devs: Array.isArray(savedCfg.devs) && savedCfg.devs.length ? savedCfg.devs : DEF.devs, classes: Array.isArray(savedCfg.classes) && savedCfg.classes.length ? savedCfg.classes : DEF.classes };
-      S.st = Object.values(readCol('students'));
-      S.te = Object.values(readCol('teachers'));
-      S.ln = Object.values(readCol('loans'));
-    } catch {
-      DB = null;
+  AUTH.onAuthStateChanged(async user => {
+    clearListeners();
+    S.role = null;
+    S.cfg = { ...DEF };
+    S.st = [];
+    S.te = [];
+    S.ln = [];
+    S.ready = 0;
+    if (!user) {
+      S.ready = 1;
+      render();
+      return;
     }
 
+    try {
+      const profile = await DB.collection('users').doc(user.uid).get();
+      const role = profile.exists && profile.data().role;
+      if (role !== 'developer' && role !== 'librarian') {
+        S.msg = 'This account has no assigned library role. Ask the developer for access.';
+        await AUTH.signOut();
+        return;
+      }
+
+      S.role = role === 'developer' ? 'D' : 'L';
+      S.tab = S.role === 'D' ? 'stu' : 'issue';
+      S.msg = '';
+      bind('settings', snapshot => {
+        const doc = snapshot.docs.find(item => item.id === 'main');
+        if (doc) S.cfg = { ...DEF, ...doc.data() };
+      });
+      bind('students', snapshot => { S.st = snapshot.docs.map(doc => doc.data()); });
+      bind('teachers', snapshot => { S.te = snapshot.docs.map(doc => doc.data()); });
+      bind('loans', snapshot => { S.ln = snapshot.docs.map(doc => doc.data()); });
+    } catch {
+      S.msg = 'Could not verify this account. Check the Firebase setup and try again.';
+      await AUTH.signOut();
+      return;
+    }
     S.ready = 1;
     render();
-  }
+  });
 })();
 </script></body></html>
