@@ -1,0 +1,349 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>School Library System</title>
+<meta name="claude:search" content="School library management system. Librarians sign in, scan a student ID or pick a teacher, issue books for a set number of days and see overdue alerts to collect books. A developer dashboard registers students and teachers, promotes classes each January and changes settings. Green library-desk look."><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:wght@600;700&family=Public+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef2f0;--card:#fff;--ink:#18241f;--mut:#5b6b64;--pri:#1f5c4a;--pi:#fff;--acc:#b4691f;--bad:#b3261e;--line:#d5dcd8;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1714;--card:#17211d;--ink:#e6eee9;--mut:#94a59d;--pri:#4fb08f;--pi:#08140f;--acc:#e0a35a;--bad:#f08a80;--line:#2a3832;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1714;--card:#17211d;--ink:#e6eee9;--mut:#94a59d;--pri:#4fb08f;--pi:#08140f;--acc:#e0a35a;--bad:#f08a80;--line:#2a3832;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background-color:var(--bg);background-image:radial-gradient(circle at 12% 10%,color-mix(in srgb,var(--pri) 16%,transparent) 0%,transparent 48%),radial-gradient(circle at 88% 90%,color-mix(in srgb,var(--acc) 15%,transparent) 0%,transparent 52%),repeating-linear-gradient(135deg,color-mix(in srgb,var(--pri) 4%,transparent) 0 12px,transparent 12px 24px);color:var(--ink);font:16px/1.5 'Public Sans',system-ui,sans-serif;padding:18px 12px}
+#app{max-width:940px;margin:0 auto;padding:22px;background:color-mix(in srgb,var(--card) 92%,var(--bg));border:2px solid var(--pri);outline:4px double color-mix(in srgb,var(--acc) 65%,var(--pri));outline-offset:-8px;border-radius:16px;box-shadow:0 16px 38px rgba(15,35,28,.14)}h1,h2,h3{font-family:Newsreader,Georgia,serif;margin:0}h1{font-size:1.45rem}h2{margin:18px 0 8px;padding-bottom:4px;border-bottom:1px dashed var(--line)}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;padding:12px 14px;margin-bottom:14px;background:linear-gradient(120deg,color-mix(in srgb,var(--pri) 11%,var(--card)),color-mix(in srgb,var(--acc) 8%,var(--card)));border:1.5px solid var(--pri);border-bottom:3px solid var(--pri);border-radius:12px}
+.hinfo{flex:1 1 260px;min-width:0}
+.creds-bar{display:flex;flex-wrap:wrap;gap:6px 10px;margin:5px 0;font-size:.86rem;color:var(--ink)}
+.citem{display:inline-flex;align-items:center;padding:2px 8px;border-radius:6px;background:color-mix(in srgb,var(--pri) 10%,var(--card));border:1px solid color-mix(in srgb,var(--pri) 28%,var(--line));font-weight:600}
+.id{display:flex;gap:12px;align-items:center}.bd{width:54px;height:54px;border-radius:50%;object-fit:cover;background:var(--pri);color:var(--pi);display:grid;place-items:center;font:700 1.4rem Newsreader,serif;border:2px solid var(--acc);box-shadow:0 0 0 2px var(--card)}
+p{margin:4px 0}.mut{color:var(--mut)}.bad{color:var(--bad)}.ok{color:var(--pri);font-weight:600}.sm{font-size:.86rem}
+.lk{background:none;border:0;color:var(--pri);font:inherit;text-decoration:underline;cursor:pointer;padding:6px}
+.tabs{display:flex;gap:6px;margin:14px 0;padding:6px;background:color-mix(in srgb,var(--pri) 6%,var(--card));border:1px solid var(--line);border-radius:10px;flex-wrap:wrap}.tabs button,.seg button{border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:8px;font:inherit;cursor:pointer}
+.tabs button.on,.seg button.on{background:var(--pri);color:var(--pi);border-color:var(--pri);box-shadow:0 2px 6px rgba(0,0,0,.12)}.seg{display:flex;gap:6px;margin-bottom:10px}
+.card{background:var(--card);border:1.5px solid color-mix(in srgb,var(--pri) 32%,var(--line));border-top:3px solid var(--pri);border-radius:12px;padding:16px;margin:12px 0;box-shadow:0 4px 14px rgba(15,35,28,.06)}.card.late{border-color:var(--bad);border-left:6px solid var(--bad)}
+.sp{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.row{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap;align-items:center}
+input,select{padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;min-width:0;flex:1 1 140px}input[type=checkbox]{flex:0}
+.btn{background:var(--pri);color:var(--pi);border:0;border-radius:8px;padding:9px 16px;font:600 1rem inherit;cursor:pointer}.btn.s{padding:4px 11px;font-size:.86rem}.btn.o{background:var(--card);color:var(--pri);border:1.5px solid var(--pri)}.btn.g{background:none;color:var(--bad);border:1px solid var(--bad)}.btn:disabled{opacity:.5}
+.alert{background:color-mix(in srgb,var(--acc) 18%,var(--card));border:1px solid var(--acc);border-radius:10px;padding:10px 14px;margin:10px 0}
+table{width:100%;border-collapse:collapse;font-size:.92rem}td,th{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}.w{overflow-x:auto}
+ul{padding-left:18px;margin:8px 0}li.done{color:var(--mut);text-decoration:line-through}li span,li button{text-decoration:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}.dev{text-align:center}.dev .bd{width:96px;height:96px;margin:0 auto 8px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:10px 0}.stat{padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--pri) 5%,var(--card))}.stat b{display:block;font-size:1.35rem;font-family:Newsreader,Georgia,serif;color:var(--pri)}.stat.bad b{color:var(--bad)}
+.scanbox{border:2px dashed var(--pri);border-radius:12px;padding:12px;margin:10px 0;background:color-mix(in srgb,var(--pri) 5%,var(--card));text-align:center}.scanbox video{width:100%;max-width:360px;max-height:240px;border-radius:8px;background:#000;border:1.5px solid var(--pri);display:block;margin:8px auto}
+footer{margin-top:24px;color:var(--mut);font-size:.85rem;text-align:center}label{display:block;font-size:.85rem;color:var(--mut);margin-top:8px}
+@media print{
+  body{background:#fff!important;background-image:none!important;color:#000!important;padding:0!important}
+  #app{max-width:100%!important;border:0!important;outline:0!important;box-shadow:none!important;background:#fff!important;padding:0!important}
+  header{background:#fff!important;border:0!important;border-bottom:2px solid #000!important;border-radius:0!important;padding:0 0 8px 0!important}
+  nav,.tabs,.seg,.btn,.lk,.no-print,footer,.scanbox{display:none!important}
+  .card{box-shadow:none!important;border:1px solid #999!important;border-top:2px solid #000!important;break-inside:avoid}
+  .card.late{border-left:5px solid #000!important}
+  .stat{border:1px solid #999!important;background:#fff!important}
+  .stat b,.bad,.ok{color:#000!important}
+}
+</style></head><body><div id="app"></div><script>
+const $=i=>document.getElementById(i),e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DEF={school:'Your School Name',address:'',location:'',phone:'',email:'',badge:'',dS:3,dT:3,max:3,strict:false,classes:['S1','S2','S3','S4','S5','S6'],promo:0,devs:[{name:'Developer name',role:'Lead developer',photo:''}],dh:'',lh:''};
+const KINDS=['Textbook','Storybook','Novel','Reference','Other'],nr=()=>({t:'',k:'Textbook'});
+let S={cfg:{...DEF},st:[],te:[],ln:[],role:null,tab:'',view:'main',pt:'s',sel:null,rows:[nr()],allow:false,msg:'',ok:'',lg:'L',cf:'',ready:0,scanning:false,scanMsg:'',histCls:'',stuCls:''},DB=null,T=0,CAM=null,SCAN_TM=0;
+const put=(c,id,o)=>{DB&&DB.collection(c).doc(id).set(o).catch(()=>{S.msg='Could not save to storage.';render()})},del=(c,id)=>DB&&DB.collection(c).doc(id).delete().catch(()=>{}),save=()=>put('settings','main',S.cfg);
+const H=async p=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('lib|'+p)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+const open=(t,i)=>S.ln.filter(l=>l.pt==t&&l.pid==i&&l.books.some(b=>!b.r)),held=(t,i)=>open(t,i).reduce((n,l)=>n+l.books.filter(b=>!b.r).length,0),late=l=>l.due<Date.now()&&l.books.some(b=>!b.r);
+const D=t=>new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}),byN=(a,b)=>a.name.localeCompare(b.name);
+const img=(f,n)=>new Promise(r=>{const i=new Image,u=URL.createObjectURL(f);i.onload=()=>{const c=document.createElement('canvas');c.width=c.height=n;const s=Math.min(i.width,i.height);c.getContext('2d').drawImage(i,(i.width-s)/2,(i.height-s)/2,s,s,0,0,n,n);URL.revokeObjectURL(u);r(c.toDataURL('image/jpeg',.75))};i.src=u});
+const rr=()=>{if(!S.scanning&&!/INPUT|SELECT/.test(document.activeElement.tagName))render()};
+function arm(){clearTimeout(T);if(S.role=='L')T=setTimeout(()=>{stopScan();S.role=null;S.sel=null;S.msg='Signed out after 5 minutes of inactivity.';render()},3e5)}
+['click','keydown','mousemove','touchstart'].forEach(v=>document.addEventListener(v,arm,{passive:true}));
+const av=(x,c)=>x?`<img class="bd" src="${e(x)}" alt="">`:`<div class="bd">${e((c||'?').slice(0,1))}</div>`;
+const creds=c=>{
+  const parts=[c.address,c.location,c.phone?'Tel: '+c.phone:'',c.email].map(x=>String(x||'').trim()).filter(Boolean);
+  return parts.map(x=>`<span class="citem">${e(x)}</span>`).join('');
+};
+const hdr=()=>{const c=S.cfg,cr=creds(c);return `<header><div class="id">${av(c.badge,c.school)}<div class="hinfo"><h1>${e(c.school)}</h1>${cr?`<div class="creds-bar">${cr}</div>`:''}<p class="mut sm">Library Management System${S.role?' · '+(S.role=='D'?'Developer':'Librarian'):''}</p></div></div><nav><button class="lk" data-a="print">Print overview</button><button class="lk" data-a="${S.view=='about'?'back':'about'}">${S.view=='about'?'Back':'About'}</button>${S.role?'<button class="lk" data-a="out">Sign out</button>':''}</nav></header>`};
+const msgs=()=>(S.msg?`<p class="bad">${e(S.msg)}</p>`:'')+(S.ok?`<p class="ok">${e(S.ok)}</p>`:'');
+const tabs=L=>`<div class="tabs">${L.map(([k,n])=>`<button data-a="tab" data-i="${k}" class="${S.tab==k?'on':''}">${n}</button>`).join('')}</div>`;
+function about(){const c=S.cfg,cr=creds(c);return `<div class="card dev">${av(c.badge,c.school)}<h2>${e(c.school)}</h2>${cr?`<p class="mut">${cr}</p>`:''}<p class="mut">Library management system</p></div><h2>Developed by</h2><div class="grid">${c.devs.map(d=>`<div class="card dev">${av(d.photo,d.name)}<b>${e(d.name)}</b><p class="mut">${e(d.role)}</p></div>`).join('')}</div>`}
+const setup=()=>`<div class="card"><h2>Welcome</h2><p>Create the developer password. Only the developer can register students and change settings.</p><label>Password (6+ characters)</label><div class="row"><input id="pw" type="password"></div><label>Repeat password</label><div class="row"><input id="pw2" type="password"></div>${msgs()}<button class="btn" data-a="setup">Create and continue</button></div>`;
+const login=()=>`<div class="card"><div class="seg"><button data-a="lg" data-i="L" class="${S.lg=='L'?'on':''}">Librarian</button><button data-a="lg" data-i="D" class="${S.lg=='D'?'on':''}">Developer</button></div><div class="row"><input id="pw" type="password" placeholder="Password" autocomplete="current-password"></div>${msgs()}<button class="btn" data-a="login">Sign in</button></div>`;
+function overview(){const c=S.cfg,ov=S.ln.filter(late),outLoans=S.ln.filter(l=>l.books.some(b=>!b.r)).sort((a,b)=>a.due-b.due),outBooks=outLoans.reduce((n,l)=>n+l.books.filter(b=>!b.r).length,0),actSt=S.st.filter(x=>x.status=='active').length;
+return `<div class="card"><div class="sp"><div><h2>Library Overview Report</h2><p class="mut">Printed on ${D(Date.now())}</p></div><div class="row no-print"><button class="btn" onclick="window.print()">Print / Save PDF</button><button class="btn o" data-a="back">Close</button></div></div>
+<div class="stats">
+  <div class="stat"><b>${actSt}</b><span class="mut sm">Active students</span></div>
+  <div class="stat"><b>${S.te.length}</b><span class="mut sm">Teachers</span></div>
+  <div class="stat"><b>${outBooks}</b><span class="mut sm">Books currently out</span></div>
+  <div class="stat ${ov.length?'bad':''}"><b>${ov.length}</b><span class="mut sm">Overdue loans</span></div>
+</div>
+<h3>Currently Borrowed &amp; Overdue Books</h3>
+<div class="w"><table><tr><th>Borrower</th><th>Role / Class</th><th>Unreturned Books</th><th>Issued</th><th>Due Date</th><th>Status</th></tr>
+${outLoans.map(l=>{const o=late(l),unret=l.books.filter(b=>!b.r).map(b=>`${e(b.t)} (${e(b.k)})`).join(', ');return `<tr><td><b>${e(l.name)}</b></td><td>${l.pt=='t'?'Teacher':'Class '+e(l.cls)}</td><td>${unret}</td><td>${D(l.at)}</td><td>${D(l.due)}</td><td class="${o?'bad':'ok'}">${o?'Overdue ('+Math.ceil((Date.now()-l.due)/864e5)+'d)':'On time'}</td></tr>`}).join('')||'<tr><td colspan="6" class="mut">All library books have been returned.</td></tr>'}
+</table></div>
+<h3>Recent Circulation Activity (Last 25)</h3>
+<div class="w"><table><tr><th>Date</th><th>Borrower</th><th>Books (✓ returned)</th><th>Note</th></tr>
+${S.ln.slice().sort((a,b)=>b.at-a.at).slice(0,25).map(l=>`<tr><td>${D(l.at)}</td><td>${e(l.name)}</td><td>${l.books.map(b=>e(b.t)+(b.r?' ✓':'')).join(', ')}</td><td>${l.ov?'Allowed with books out':''}</td></tr>`).join('')||'<tr><td colspan="4" class="mut">No loan history yet.</td></tr>'}
+</table></div></div>`}
+function lib(){const c=S.cfg,ov=S.ln.filter(late),outL=S.ln.filter(l=>l.books.some(b=>!b.r));
+let h=tabs([['issue','Issue books'],['out','Books out ('+outL.length+')'],['ov','Overdue ('+ov.length+')'],['hist','History']]);
+if(ov.length&&S.tab!='ov')h+=`<div class="alert"><b>${ov.length} overdue.</b> Collect books from: ${[...new Set(ov.map(l=>e(l.name)))].join(', ')}. <button class="lk" data-a="tab" data-i="ov">View overdue tab</button></div>`;
+if(S.tab=='out'){const L=outL.slice().sort((a,b)=>a.due-b.due);return h+`<div class="sp"><span class="mut sm">Sorted by earliest due date</span><button class="btn o s" data-a="print">Print books out</button></div>`+(L.map(l=>{const o=late(l);return `<div class="card ${o?'late':''}"><div class="sp"><div><b>${e(l.name)}</b> <span class="mut">${l.pt=='t'?'Teacher':'Class '+e(l.cls)}</span></div><div class="${o?'bad':'mut'}">${o?'Overdue '+Math.ceil((Date.now()-l.due)/864e5)+' day(s) · ':''}Due ${D(l.due)}</div></div><ul>${l.books.map((b,j)=>`<li class="${b.r?'done':''}">${e(b.t)} <span class="mut">(${e(b.k)})</span> ${b.r?'':`<button class="btn s" data-a="ret" data-i="${e(l.id)}|${j}">Returned</button>`}</li>`).join('')}</ul><button class="btn s" data-a="ret" data-i="${e(l.id)}|all">Return all</button></div>`}).join('')||'<p class="mut">No books are out.</p>')}
+if(S.tab=='ov'){const L=ov.slice().sort((a,b)=>a.due-b.due);return h+`<div class="sp"><span class="mut sm">Borrowers who have exceeded their borrowing period</span><button class="btn o s" data-a="print">Print overdue</button></div>`+(L.map(l=>{const days=Math.ceil((Date.now()-l.due)/864e5);return `<div class="card late"><div class="sp"><div><b>${e(l.name)}</b> <span class="mut">${l.pt=='t'?'Teacher':'Class '+e(l.cls)}</span></div><div class="bad">Exceeded by ${days} day${days==1?'':'s'} · Due ${D(l.due)}</div></div><ul>${l.books.map((b,j)=>`<li class="${b.r?'done':''}">${e(b.t)} <span class="mut">(${e(b.k)})</span> ${b.r?'':`<button class="btn s" data-a="ret" data-i="${e(l.id)}|${j}">Returned</button>`}</li>`).join('')}</ul><button class="btn s" data-a="ret" data-i="${e(l.id)}|all">Return all</button></div>`}).join('')||'<div class="card"><p class="ok">No students or teachers have exceeded their borrowing dates.</p></div>')}
+if(S.tab=='hist'){const clsList=[...new Set([...c.classes,...S.ln.filter(l=>l.pt!='t'&&l.cls).map(l=>l.cls)])];
+const base=S.ln.slice().sort((a,b)=>b.at-a.at);
+const filtered=S.histCls?base.filter(l=>S.histCls=='__tea__'?l.pt=='t':l.pt!='t'&&l.cls==S.histCls):base;
+const grouped=(S.histCls?[[S.histCls=='__tea__'?'Teachers':'Class '+S.histCls,filtered]]:[...clsList.map(k=>['Class '+k,base.filter(l=>l.pt!='t'&&l.cls==k)]),['Teachers',base.filter(l=>l.pt=='t')]]).filter(([,list])=>list.length);
+return h+`<div class="sp"><div class="row" style="margin:0"><select id="hcls"><option value="">All classes &amp; teachers (grouped by class)</option>${clsList.map(k=>`<option value="${e(k)}"${S.histCls==k?' selected':''}>Class ${e(k)}</option>`).join('')}<option value="__tea__"${S.histCls=='__tea__'?' selected':''}>Teachers</option></select></div><button class="btn o s" data-a="print">Print history</button></div>`+(grouped.length?grouped.map(([grp,list])=>`<div class="w card"><h3>${e(grp)} <span class="mut sm">(${list.length})</span></h3><table><tr><th>Date</th><th>Borrower</th><th>Books (✓ returned)</th><th>Note</th></tr>${list.slice(0,40).map(l=>`<tr><td>${D(l.at)}</td><td>${e(l.name)}</td><td>${l.books.map(b=>e(b.t)+(b.r?' ✓':'')).join(', ')}</td><td>${l.ov?'Allowed with books out':''}</td></tr>`).join('')}</table></div>`).join(''):'<div class="card"><p class="mut">No borrowing history matches this filter.</p></div>')}
+const p=S.sel,s=S.pt=='s';h+=`<div class="seg"><button data-a="pt" data-i="s" class="${s?'on':''}">Student</button><button data-a="pt" data-i="t" class="${s?'':'on'}">Teacher</button></div>`;
+if(s){
+  h+=`<div class="row"><input id="scan" placeholder="Scan barcode or type student ID" autocomplete="off"><button class="btn" data-a="find">Find</button><button class="btn o" data-a="${S.scanning?'stopscan':'startscan'}">${S.scanning?'Close camera':'Scan ID (Camera)'}</button></div>`;
+  if(S.scanning)h+=`<div class="scanbox"><p class="sm">Point the camera at the student ID QR code or barcode</p><video id="camvid" playsinline muted></video>${S.scanMsg?`<p class="mut sm">${e(S.scanMsg)}</p>`:''}<button class="btn g s" data-a="stopscan">Stop scanner</button></div>`;
+}else{
+  h+=`<div class="row"><select id="tsel"><option value="">Choose teacher…</option>${S.te.slice().sort(byN).map(t=>`<option value="${e(t.id)}"${p&&p.id==t.id?' selected':''}>${e(t.name)}</option>`).join('')}</select></div>`;
+}
+h+=msgs();if(!p)return h;const n=held(S.pt,p.id),o=open(S.pt,p.id).some(late);
+h+=`<div class="card"><h3>${e(p.name)}</h3><p class="mut">${s?'Class '+e(p.cls)+' · ID '+e(p.id):'Teacher'}</p><p>Holding <b>${n}</b> book${n==1?'':'s'} now${o?' · <span class="bad">overdue</span>':''}</p>`;
+if(n&&c.strict)return h+`<p class="bad">Not allowed to borrow until the books held are returned.</p></div>`;
+if(n&&!S.allow)return h+`<p class="bad">This borrower still has books out. Allow another borrowing?</p><button class="btn" data-a="allow">Allow anyway</button></div>`;
+const due=new Date(Date.now()+(s?c.dS:c.dT)*864e5);
+return h+S.rows.map((r,j)=>`<div class="row"><input id="rt${j}" placeholder="Book title" value="${e(r.t)}"><select id="rk${j}">${KINDS.map(k=>`<option${k==r.k?' selected':''}>${k}</option>`).join('')}</select>${S.rows.length>1?`<button class="btn g s" data-a="rdel" data-i="${j}">Remove</button>`:''}</div>`).join('')+`<div class="row"><button class="btn" data-a="radd"${S.rows.length>=c.max?' disabled':''}>Add another book</button><button class="btn" data-a="issue">Issue (due ${D(due)})</button></div><p class="mut">Up to ${c.max} books per visit.</p></div>`}
+function dev(){const c=S.cfg,A=S.st.filter(x=>x.status=='active').sort(byN);let h=tabs([['stu','Students'],['tea','Teachers'],['pro','Promotion'],['set','Settings']]);
+if(new Date().getMonth()==0&&c.promo<new Date().getFullYear()&&A.length)h+=`<div class="alert">It is January: time to promote students to the next class. <button class="lk" data-a="tab" data-i="pro">Open promotion</button></div>`;
+const cf=(k,t)=>`<button class="btn g s" data-a="del" data-i="${e(k)}">${S.cf=='del'+k?'Confirm delete':t}</button>`;
+if(S.tab=='tea')return h+`<div class="row"><input id="tn" placeholder="Teacher name"><button class="btn" data-a="addt">Add teacher</button></div>${msgs()}<div class="card">${S.te.slice().sort(byN).map(t=>`<div class="sp"><span>${e(t.name)}</span>${cf('t:'+t.id,'Delete')}</div>`).join('')||'<p class="mut">No teachers yet.</p>'}</div>`;
+if(S.tab=='pro'){const last=c.classes[c.classes.length-1],w=A.filter(s=>s.cls==last&&held('s',s.id));return h+`<h2>Promote to next class</h2><p>Everyone moves up one class. Tick “Repeat” for students staying behind. Students in ${e(last)} are marked completed and kept as records.</p>${w.length?`<div class="alert">Still holding books: ${w.map(s=>e(s.name)).join(', ')}</div>`:''}<div class="w card"><table><tr><th>Name</th><th>Class</th><th>Repeat</th></tr>${A.map(s=>`<tr><td>${e(s.name)}</td><td>${e(s.cls)}</td><td><input type="checkbox" class="hold" value="${e(s.id)}"></td></tr>`).join('')}</table></div>${msgs()}<button class="btn" data-a="promo"${A.length?'':' disabled'}>Promote students</button>`}
+if(S.tab=='set')return h+`<div class="card"><h3>School Credentials &amp; Identity</h3>
+<label>School name</label><div class="row"><input id="f_school" value="${e(c.school)}"></div>
+<label>Postal / Street Address</label><div class="row"><input id="f_addr" placeholder="e.g. P.O. Box 124, Fort Portal" value="${e(c.address)}"></div>
+<label>Location / District</label><div class="row"><input id="f_loc" placeholder="e.g. Bunyangabu District, Uganda" value="${e(c.location)}"></div>
+<label>Telephone number(s)</label><div class="row"><input id="f_tel" placeholder="e.g. +256 700 000000 / +256 770 000000" value="${e(c.phone)}"></div>
+<label>School email / Website (optional)</label><div class="row"><input id="f_email" placeholder="e.g. library@yourschool.ac.ug" value="${e(c.email)}"></div>
+<label>School badge (image)</label><div class="row"><input type="file" accept="image/*" data-f="badge"></div>
+<h3>Borrowing Rules &amp; Accounts</h3>
+<label>Student borrowing days</label><div class="row"><input id="f_ds" type="number" min="1" value="${c.dS}"></div>
+<label>Teacher borrowing days</label><div class="row"><input id="f_dt" type="number" min="1" value="${c.dT}"></div>
+<label>Maximum books per visit</label><div class="row"><input id="f_max" type="number" min="1" value="${c.max}"></div>
+<label>When a borrower still holds books</label><div class="row"><select id="f_mode"><option value="0"${c.strict?'':' selected'}>Librarian decides</option><option value="1"${c.strict?' selected':''}>System blocks</option></select></div>
+<label>Classes in order (comma separated)</label><div class="row"><input id="f_cls" value="${e(c.classes.join(', '))}"></div>
+<label>Set or reset librarian password</label><div class="row"><input id="f_lp" type="password" placeholder="${c.lh?'Leave empty to keep current':'Required before the librarian can sign in'}"></div>
+<h3>Developers</h3>${c.devs.map((d,j)=>`<div class="row">${av(d.photo,d.name)}<input id="dn${j}" placeholder="Name" value="${e(d.name)}"><input id="dr${j}" placeholder="Role" value="${e(d.role)}"><input type="file" accept="image/*" data-f="dev" data-i="${j}"></div>`).join('')}<button class="btn s" data-a="adddev">Add developer</button>${msgs()}<div class="row"><button class="btn" data-a="sv">Save settings</button><button class="btn g" data-a="seed">Load sample data</button></div></div>`;
+const allCls=[...new Set([...c.classes,...S.st.map(s=>s.cls).filter(Boolean)])];
+const stFiltered=S.stuCls?S.st.filter(s=>S.stuCls=='__comp__'?s.status=='completed':s.status!='completed'&&s.cls==S.stuCls):S.st.slice();
+const stGroups=(S.stuCls?[[S.stuCls=='__comp__'?'Completed':'Class '+S.stuCls,stFiltered.slice().sort(byN)]]:[...allCls.map(k=>['Class '+k,S.st.filter(s=>s.status!='completed'&&s.cls==k).sort(byN)]),['Completed',S.st.filter(s=>s.status=='completed').sort(byN)]]).filter(([,list])=>list.length);
+const renderStuRows=list=>list.map(s=>`<tr><td>${e(s.id)}</td><td>${e(s.name)}</td><td>${s.status=='completed'?'Completed':`<select data-c="cls" data-i="${e(s.id)}">${c.classes.map(k=>`<option${k==s.cls?' selected':''}>${e(k)}</option>`).join('')}</select>`}</td><td>${cf('s:'+s.id,'Delete')}</td></tr>`).join('');
+return h+`<div class="card"><h3>Register student</h3><div class="row"><input id="sid" placeholder="ID number"><input id="sn" placeholder="Full name"><select id="sc">${c.classes.map(k=>`<option>${e(k)}</option>`).join('')}</select><button class="btn" data-a="reg">Register</button></div>${msgs()}</div><div class="card"><div class="sp"><h3>Registered Students by Class (${S.st.length})</h3><select id="scls" style="max-width:240px"><option value="">All classes (grouped)</option>${allCls.map(k=>`<option value="${e(k)}"${S.stuCls==k?' selected':''}>Class ${e(k)}</option>`).join('')}<option value="__comp__"${S.stuCls=='__comp__'?' selected':''}>Completed</option></select></div>`+(stGroups.length?stGroups.map(([grp,list])=>`<div style="margin-top:12px"><b>${e(grp)}</b> <span class="mut sm">(${list.length})</span><div class="w"><table><tr><th>ID</th><th>Name</th><th>Class</th><th></th></tr>${renderStuRows(list)}</table></div></div>`).join(''):'<p class="mut" style="margin-top:8px">No students registered yet.</p>')+`</div>`}
+function render(){const a=$('app');if(!S.ready){a.innerHTML='<p>Loading…</p>';return}let h=hdr();
+h+=S.view=='about'?about():S.view=='print'?overview():!S.cfg.dh?setup()+'':!S.role?login():S.role=='L'?lib():dev();
+a.innerHTML=h+`<footer>${DB?'':'Storage unavailable: changes are lost when the page closes.'}</footer>`;
+if(S.scanning)attachCam();
+const s=$('scan');if(s&&!S.sel&&!S.scanning)s.focus()}
+const sync=()=>S.rows.forEach((r,j)=>{const t=$('rt'+j);if(t){r.t=t.value;r.k=$('rk'+j).value}}),syncD=()=>S.cfg.devs.forEach((d,j)=>{const n=$('dn'+j);if(n){d.name=n.value.trim();d.role=$('dr'+j).value.trim()}});
+
+function stopScan(){
+  clearInterval(SCAN_TM);
+  SCAN_TM=0;
+  if(CAM){CAM.getTracks().forEach(t=>t.stop());CAM=null}
+  S.scanning=false;
+  S.scanMsg='';
+}
+async function startScan(){
+  S.msg='';S.ok='';
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    S.msg='Camera access is not supported in this browser. Please type or use a USB barcode scanner.';
+    render();return;
+  }
+  try{
+    CAM=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
+    S.scanning=true;
+    S.scanMsg=('BarcodeDetector' in window)?'Scanning automatically…':'Camera active. If auto-read is unavailable on this browser, enter the ID in the box above.';
+    render();
+  }catch(err){
+    S.msg='Could not open camera. Check camera permissions or use a USB barcode scanner.';
+    render();
+  }
+}
+function attachCam(){
+  const v=$('camvid');
+  if(!v||!CAM)return;
+  if(v.srcObject!==CAM){v.srcObject=CAM;v.play().catch(()=>{})}
+  if('BarcodeDetector' in window&&!SCAN_TM){
+    const det=new BarcodeDetector({formats:['qr_code','code_128','code_39','ean_13','ean_8','upc_a','codabar']});
+    SCAN_TM=setInterval(async()=>{
+      if(!v||v.readyState<2)return;
+      try{
+        const codes=await det.detect(v);
+        if(codes&&codes.length&&codes[0].rawValue){
+          const val=codes[0].rawValue.trim();
+          stopScan();
+          const inp=$('scan');
+          if(inp)inp.value=val;
+          act('find',val);
+        }
+      }catch{}
+    },350);
+  }
+}
+
+async function act(a,i){const c=S.cfg;S.ok=a=='tab'?'':S.ok;
+switch(a){
+case 'about':stopScan();S.view='about';break;
+case 'print':stopScan();S.view='print';break;
+case 'back':stopScan();S.view='main';break;
+case 'lg':S.lg=i;S.msg='';break;
+case 'startscan':await startScan();return;
+case 'stopscan':stopScan();break;
+case 'setup':{const p=$('pw').value;if(p.length<6){S.msg='Use at least 6 characters.';break}if(p!=$('pw2').value){S.msg='Passwords do not match.';break}c.dh=await H(p);save();S.role='D';S.tab='stu';S.msg='';break}
+case 'login':{const h=await H($('pw').value);if(S.lg=='D'?h==c.dh:c.lh&&h==c.lh){S.role=S.lg;S.tab=S.lg=='D'?'stu':'issue';S.msg='';arm()}else S.msg=S.lg=='L'&&!c.lh?'The librarian account is not created yet. Ask the developer.':'Wrong password.';break}
+case 'out':stopScan();S.role=null;S.sel=null;S.view='main';S.msg='';S.ok='';break;
+case 'tab':stopScan();S.tab=i;S.msg='';S.cf='';break;
+case 'pt':stopScan();S.pt=i;S.sel=null;S.rows=[nr()];S.allow=false;S.msg='';S.ok='';break;
+case 'find':{S.msg='';S.ok='';S.allow=false;S.rows=[nr()];if(S.pt=='s'){const v=(typeof i=='string'&&i?i:($('scan')?$('scan').value:'')).trim(),s=S.st.find(x=>x.id==v);S.sel=null;if(!s)S.msg=v?'No student with ID '+v+'. Ask the developer to register them.':'Enter or scan an ID.';else if(s.status=='completed')S.msg='This student has completed school.';else{stopScan();S.sel=s}}else{S.sel=S.te.find(x=>x.id==$('tsel').value)||null;if(!S.sel)S.msg='Choose a teacher.'}break}
+case 'allow':S.allow=true;break;case 'radd':sync();if(S.rows.length<c.max)S.rows.push(nr());break;case 'rdel':sync();S.rows.splice(+i,1);break;
+case 'issue':{sync();const p=S.sel,rows=S.rows.filter(r=>r.t.trim());if(!rows.length){S.msg='Add at least one book title.';break}const d=new Date(Date.now()+(S.pt=='s'?c.dS:c.dT)*864e5);d.setHours(23,59,59,0);
+const l={id:'l'+Date.now(),pt:S.pt,pid:p.id,name:p.name,cls:p.cls||'',at:Date.now(),due:d.getTime(),books:rows.map(r=>({t:r.t.trim(),k:r.k,r:0})),ov:held(S.pt,p.id)?1:0};S.ln.push(l);put('loans',l.id,l);S.ok=`Issued ${rows.length} book(s) to ${p.name}. Due back ${D(l.due)}.`;S.sel=null;S.rows=[nr()];S.allow=false;S.msg='';break}
+case 'ret':{const [id,j]=i.split('|'),l=S.ln.find(x=>x.id==id);l.books.forEach((b,n)=>{if((j=='all'||n==+j)&&!b.r){b.r=1;b.rt=Date.now()}});put('loans',id,l);break}
+case 'reg':{const id=$('sid').value.trim(),n=$('sn').value.trim();if(!/^[\w-]+$/.test(id)||!n){S.msg='Enter an ID (letters or numbers) and a name.';break}if(S.st.some(x=>x.id==id)){S.msg='ID '+id+' is already registered.';break}const s={id,name:n,cls:$('sc').value,status:'active'};S.st.push(s);put('students',id,s);S.ok='Registered '+n+'.';S.msg='';break}
+case 'addt':{const n=$('tn').value.trim();if(!n)break;const t={id:'t'+Date.now(),name:n};S.te.push(t);put('teachers',t.id,t);break}
+case 'del':{if(S.cf=='del'+i){const [k,id]=[i[0],i.slice(2)];if(k=='s'){S.st=S.st.filter(x=>x.id!=id);del('students',id)}else{S.te=S.te.filter(x=>x.id!=id);del('teachers',id)}S.cf=''}else S.cf='del'+i;break}
+case 'promo':{const hold=[...document.querySelectorAll('.hold:checked')].map(x=>x.value);S.st.filter(s=>s.status=='active'&&!hold.includes(s.id)).forEach(s=>{const x=c.classes.indexOf(s.cls);if(x<0)return;if(c.classes[x+1])s.cls=c.classes[x+1];else s.status='completed';put('students',s.id,s)});c.promo=new Date().getFullYear();save();S.ok='Promotion complete.';break}
+case 'adddev':syncD();c.devs.push({name:'',role:'',photo:''});break;
+case 'sv':{syncD();const nextCfg={...c,
+  school:$('f_school').value.trim()||DEF.school,
+  address:$('f_addr').value.trim(),
+  location:$('f_loc').value.trim(),
+  phone:$('f_tel').value.trim(),
+  email:$('f_email').value.trim(),
+  dS:+$('f_ds').value||3,
+  dT:+$('f_dt').value||3,
+  max:+$('f_max').value||3,
+  strict:$('f_mode').value=='1',
+  classes:$('f_cls').value.split(',').map(x=>x.trim()).filter(Boolean)
+};
+const lp=$('f_lp').value;
+if(lp){if(lp.length<4){S.msg='Librarian password needs 4+ characters.';break}nextCfg.lh=await H(lp)}
+S.cfg=nextCfg;
+try{localStorage.setItem('lib_sys_cfg_backup',JSON.stringify(nextCfg))}catch{}
+save();
+S.ok='Settings saved.';S.msg='';break}
+case 'seed':{const N=['Amina Nakato','Brian Okello','Chloe Namusoke','David Mugisha','Esther Akello','Felix Ssemanda','Grace Atim','Henry Kato','Irene Nabirye','Joel Wasswa','Kevin Opio','Lydia Nansubuga'];N.forEach((n,j)=>{const s={id:String(1001+j),name:n,cls:c.classes[j%c.classes.length],status:'active'};if(!S.st.some(x=>x.id==s.id)){S.st.push(s);put('students',s.id,s)}});['Mr. Ssali','Ms. Achan','Mr. Byaruhanga'].forEach((n,j)=>{const t={id:'tdemo'+j,name:n};if(!S.te.some(x=>x.id==t.id)){S.te.push(t);put('teachers',t.id,t)}});S.ok='Sample students (IDs 1001–1012) and teachers loaded.';break}
+default:return}render()}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-a]');
+  if (b) act(b.dataset.a, b.dataset.i);
+});
+
+document.addEventListener('change', async e => {
+  const t = e.target;
+  if (t.id === 'tsel') {
+    act('find');
+  } else if (t.id === 'hcls') {
+    S.histCls = t.value;
+    render();
+    return;
+  } else if (t.id === 'scls') {
+    S.stuCls = t.value;
+    render();
+    return;
+  } else if (t.dataset.c === 'cls') {
+    const s = S.st.find(x => x.id === t.dataset.i);
+    if (s) {
+      s.cls = t.value;
+      put('students', s.id, s);
+      S.ok = `Updated ${s.name} to ${s.cls}.`;
+      render();
+    }
+  } else if (t.dataset.f && t.files && t.files[0]) {
+    const dataUrl = await img(t.files[0], 192);
+    if (t.dataset.f === 'badge') {
+      S.cfg.badge = dataUrl;
+      save();
+      S.ok = 'School badge updated.';
+    } else if (t.dataset.f === 'dev') {
+      syncD();
+      const idx = +t.dataset.i;
+      if (S.cfg.devs[idx]) {
+        S.cfg.devs[idx].photo = dataUrl;
+        save();
+        S.ok = 'Developer photo updated.';
+      }
+    }
+    render();
+  }
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  const id = e.target.id;
+  if (id === 'scan') act('find');
+  else if (id === 'pw' || id === 'pw2') act(S.cfg.dh ? 'login' : 'setup');
+  else if (id === 'tn') act('addt');
+  else if (id === 'sid' || id === 'sn') act('reg');
+});
+
+(function initStorage() {
+  if (window.firebase && firebase.apps && firebase.apps.length) {
+    DB = firebase.firestore();
+    const bind = (col, cb) => {
+      DB.collection(col).onSnapshot(snap => {
+        cb(snap);
+        S.ready = 1;
+        rr();
+      }, () => {
+        S.msg = 'Storage sync error.';
+        S.ready = 1;
+        render();
+      });
+    };
+    bind('settings', snap => {
+      const doc = snap.docs.find(d => d.id === 'main');
+      if (doc) {
+        const d = doc.data() || {};
+        S.cfg = { ...DEF, ...S.cfg, ...d };
+      }
+    });
+    bind('students', snap => { S.st = snap.docs.map(d => d.data()); });
+    bind('teachers', snap => { S.te = snap.docs.map(d => d.data()); });
+    bind('loans', snap => { S.ln = snap.docs.map(d => d.data()); });
+  } else {
+    const PREFIX = 'lib_sys_';
+    const readCol = c => {
+      try { return JSON.parse(localStorage.getItem(PREFIX + c) || '{}'); }
+      catch { return {}; }
+    };
+    const writeCol = (c, data) => {
+      localStorage.setItem(PREFIX + c, JSON.stringify(data));
+    };
+
+    try {
+      localStorage.setItem(PREFIX + '_test', '1');
+      localStorage.removeItem(PREFIX + '_test');
+
+      DB = {
+        collection: c => ({
+          doc: id => ({
+            set: async o => {
+              const all = readCol(c);
+              all[id] = o;
+              writeCol(c, all);
+            },
+            delete: async () => {
+              const all = readCol(c);
+              delete all[id];
+              writeCol(c, all);
+            }
+          })
+        })
+      };
+
+      let savedCfg = readCol('settings').main;
+      if (!savedCfg) {
+        try { savedCfg = JSON.parse(localStorage.getItem('lib_sys_cfg_backup') || 'null'); } catch {}
+      }
+      if (savedCfg) S.cfg = { ...DEF, ...savedCfg, devs: Array.isArray(savedCfg.devs) && savedCfg.devs.length ? savedCfg.devs : DEF.devs, classes: Array.isArray(savedCfg.classes) && savedCfg.classes.length ? savedCfg.classes : DEF.classes };
+      S.st = Object.values(readCol('students'));
+      S.te = Object.values(readCol('teachers'));
+      S.ln = Object.values(readCol('loans'));
+    } catch {
+      DB = null;
+    }
+
+    S.ready = 1;
+    render();
+  }
+})();
+</script></body></html>
